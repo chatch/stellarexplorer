@@ -18,7 +18,7 @@ const AccountLinkSimple = ({
   title,
   subPath,
   label,
-  type,
+  type = 'account',
 }: AccountLinkSimpleProps) => (
   <span title={title}>
     <Link to={`/${type}/${subPath}`}>{label}</Link>
