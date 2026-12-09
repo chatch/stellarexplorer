@@ -23,5 +23,9 @@ auditConfig:
 
 overrides:
   # @sentry/bundler-plugins pins glob ^13.0.6 (vulnerable, GHSA-3g3m-2fjr-6pw4
-  # fixed in >=14.0.2); range can't reach the fix
-  glob: ^14.0.2
+  # fixed in >=14.0.2; GHSA-qxr8-q827-836c / GHSA-c6wh-w8c3-cv3g fixed in
+  # >=14.0.6); range can't reach the fix
+  glob: ^14.0.6
+  # glob's minimatch 11.0.0-11.0.7 (GHSA-cf2h-pxjq-68xw high, GHSA-c859-jr93-m5j4,
+  # GHSA-hqmv-qgp3-jx75)
+  minimatch@>=11.0.0 <11.0.8: ^11.0.8

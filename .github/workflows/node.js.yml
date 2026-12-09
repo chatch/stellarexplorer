@@ -5,6 +5,11 @@ on:
     branches: ['master']
   pull_request:
     branches: ['master']
+  # Weekly run on master so newly published advisories fail the audit gate
+  # here, instead of first showing up as unrelated red on Dependabot PRs.
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
 
 permissions: read-all
 
