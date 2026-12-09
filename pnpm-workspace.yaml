@@ -18,7 +18,8 @@ overrides:
   # remain because @remix-run/dev 2.17.5 vendors old exact-pinned copies that
   # no update can reach while we're on Remix 2:
   turbo-stream: ^3.2.0  # remix runtime, exact-pins 2.4.1 (RR DoS, prod path)
-  tar: ^7.5.21          # via remix dev > cacache (tar@6, dev path)
+  tar: ^8.0.0           # via remix dev > cacache (tar@6, dev path); 7.x has
+                        # GHSA-98v3-7xjr-fg83 / GHSA-25mm-r35j-6hgm, fixed in 8.0.0
   toml: ^5.0.1          # via remix dev > remark-mdx-frontmatter (toml@3, dev)
   esbuild: ^0.25.12     # vendored 0.17/0.21 copies inside remix dev
   estree-util-value-to-estree: ^3.3.3  # vendored 1.3.0 (prototype pollution)
@@ -42,10 +43,16 @@ auditConfig:
   # react-router 6.x, so no fixed 6.x release exists. Accepted risk: the app
   # renders its own <Link> targets (no attacker-controlled URLs), so the
   # open-redirect paths are not reachable in practice.
+  # Same for GHSA-7m2v-44vx-v55w (open redirect via tab char) and
+  # GHSA-x8j4-g9rr-8j87 (ReDoS in matchPath trailing-slash handling), both
+  # fixed only in 7.18.3. The app is client-only, so the ReDoS can at worst
+  # hang the visitor's own tab on a crafted URL; no server is exposed.
   # REVISIT: when migrating to React Router 7 / Remix 3.
   ignoreGhsas:
     - GHSA-wrjc-x8rr-h8h6
     - GHSA-337j-9hxr-rhxg
+    - GHSA-7m2v-44vx-v55w
+    - GHSA-x8j4-g9rr-8j87
     # deepmerge prototype-pollution (dev path via jest): both advisories are
     # fixed in >=4.3.2 which is NOT published (latest 4.3.1). Ignored until
     # the release lands — then re-add the override.

@@ -1,0 +1,65 @@
+# Enables squash auto-merge on low-risk Dependabot PRs. GitHub merges them
+# only once the required status checks on master pass (branch protection),
+# so a red CI run still blocks the merge.
+#
+# Auto-merged:
+#   - github-actions updates (SHA-pinned, exercised by CI itself)
+#   - web app (/) updates that touch devDependencies only
+#   - api (/api) patch updates
+# Everything else (web runtime deps, api minors, docker base image) gets the
+# `needs-review` label and waits for a human. Semver-majors never arrive here
+# (ignored in dependabot.yml; surfaced by dep-refresh instead).
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions: read-all
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # enable auto-merge
+      pull-requests: write # label / enable auto-merge
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Decide
+        id: decide
+        env:
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          DIRECTORY: ${{ steps.meta.outputs.directory }}
+          DEP_TYPE: ${{ steps.meta.outputs.dependency-type }}
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+        run: |
+          auto=false
+          if [ "$ECOSYSTEM" = "github_actions" ]; then
+            auto=true
+          elif [ "$ECOSYSTEM" = "npm_and_yarn" ] && [ "$DIRECTORY" = "/" ] \
+               && [ "$DEP_TYPE" = "direct:development" ] \
+               && [ "$UPDATE_TYPE" != "version-update:semver-major" ]; then
+            auto=true
+          elif [ "$ECOSYSTEM" = "npm_and_yarn" ] && [ "$DIRECTORY" = "/api" ] \
+               && [ "$UPDATE_TYPE" = "version-update:semver-patch" ]; then
+            auto=true
+          fi
+          echo "ecosystem=$ECOSYSTEM dir=$DIRECTORY dep=$DEP_TYPE update=$UPDATE_TYPE -> auto=$auto"
+          echo "auto=$auto" >> "$GITHUB_OUTPUT"
+
+      - name: Enable auto-merge
+        if: steps.decide.outputs.auto == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
+
+      - name: Flag for human review
+        if: steps.decide.outputs.auto != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr edit "$PR_URL" --add-label needs-review
