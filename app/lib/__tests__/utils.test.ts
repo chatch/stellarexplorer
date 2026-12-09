@@ -1,11 +1,19 @@
 import {
   assetKeyToIssuer,
   base64Decode,
+  base64DecodeToHex,
   formatAmount,
+  hexStringToBytes,
   isDefInt,
+  isValidUrl,
+  safeNewURL,
+  setTitle,
   shortAddress,
   shortHash,
+  storageInit,
 } from '../utils'
+import AccountTypeUnrecognizedException from '../error/AccountTypeUnrecognizedException'
+import ContractIdInvalid from '../error/ContractIdInvalid'
 
 it('assetKeyToIssuer extracts correctly', () => {
   expect(
@@ -69,4 +77,60 @@ it('formatAmount strips trailling 0s after decimal only', () => {
   expectFmt('1.10', '1.1')
   expectFmt('1.002000', '1.002')
   expectFmt('100.0', '100')
+})
+
+it('base64DecodeToHex converts base64 bytes to lowercase hex', () => {
+  expect(base64DecodeToHex('AQID')).toBe('010203')
+  expect(base64DecodeToHex('AP8=')).toBe('00ff')
+})
+
+it('hexStringToBytes converts hex string into ArrayBuffer bytes', () => {
+  const buffer = hexStringToBytes('0061736d')
+  expect(Array.from(new Uint8Array(buffer))).toEqual([0x00, 0x61, 0x73, 0x6d])
+})
+
+it('isValidUrl validates well-formed and malformed URLs', () => {
+  expect(isValidUrl('https://horizon.stellar.org')).toBe(true)
+  expect(isValidUrl('http://localhost:8000/soroban/rpc')).toBe(true)
+  expect(isValidUrl('')).toBe(false)
+  expect(isValidUrl('not a url')).toBe(false)
+})
+
+it('safeNewURL returns parsed URL or fallback when invalid', () => {
+  expect(safeNewURL('https://steexp.com/ledgers?cursor=5').pathname).toBe(
+    '/ledgers',
+  )
+  expect(safeNewURL('invalid-url').origin).toBe('http://localhost')
+  expect(safeNewURL('invalid-url', 'https://fallback.example.com').origin).toBe(
+    'https://fallback.example.com',
+  )
+})
+
+it('setTitle formats document.title with Stellar Explorer prefix', () => {
+  setTitle('Ledgers')
+  expect(document.title).toBe('Stellar Explorer | Ledgers')
+})
+
+it('storageInit returns localStorage when available', () => {
+  expect(storageInit()).toBe(window.localStorage)
+})
+
+it('isDefInt and shortAddress handle edge cases safely', () => {
+  expect(isDefInt({}, 'x')).toBe(false)
+  expect(isDefInt({ x: '12.5' }, 'x')).toBe(false)
+  expect(isDefInt(null as unknown as Record<string, unknown>, 'x')).toBe(false)
+  expect(shortAddress('')).toBe('')
+  expect(shortAddress('GABCDEFG', 6)).toBe('GABCDE')
+})
+
+it('custom error classes format descriptive messages', () => {
+  const invalidContract = new ContractIdInvalid('C123')
+  expect(invalidContract).toBeInstanceOf(Error)
+  expect(invalidContract.contractId).toBe('C123')
+  expect(invalidContract.message).toContain('C123')
+
+  const badAccount = new AccountTypeUnrecognizedException('BAD_ACC')
+  expect(badAccount).toBeInstanceOf(Error)
+  expect(badAccount.account).toBe('BAD_ACC')
+  expect(badAccount.message).toContain('BAD_ACC')
 })

@@ -45,6 +45,23 @@ describe('AccountLink', () => {
 
     expect(screen.getByText('NaoBTC')).toBeInTheDocument()
   })
+
+  it('uses account as the default link type', () => {
+    render(
+      <BrowserRouter>
+        <BaseAccountLink
+          address={ACC_UNKNOWN}
+          label="Test Account"
+          hideKnown={false}
+        />
+      </BrowserRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Test Account' })).toHaveAttribute(
+      'href',
+      `/account/${ACC_UNKNOWN}`,
+    )
+  })
 })
 
 describe('MuxedAccount', () => {
