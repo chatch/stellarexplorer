@@ -21,11 +21,13 @@ export default function Paging({
   if (!usePaging) return children
 
   const handleClickNext: MouseEventHandler<HTMLElement> = () => {
+    if (records.length === 0) return
     const cursorNext = records[records.length - 1].pagingToken
     navigate(`${baseUrl}?cursor=${cursorNext}&order=desc`)
   }
 
   const handleClickPrev: MouseEventHandler<HTMLElement> = () => {
+    if (records.length === 0) return
     const cursorPrev = records[0].pagingToken
     navigate(`${baseUrl}?cursor=${cursorPrev}&order=asc`)
   }
