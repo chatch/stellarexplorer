@@ -3,6 +3,7 @@ import {
   formatPrice24h,
   formatPercentToHumanReadable,
   getAssetCode,
+  isPathClaimableBalance,
   rmTrailingZeros,
 } from '../utilities'
 
@@ -150,5 +151,21 @@ describe('getAssetCode', () => {
   it('returns the ticker symbol for non-native asset', () => {
     expect(getAssetCode('BTC:foo')).toBe('BTC')
     expect(getAssetCode('ETH:bar')).toBe('ETH')
+  })
+})
+
+describe('isPathClaimableBalance', () => {
+  it('detects claimable balance route prefixes', () => {
+    expect(isPathClaimableBalance('/claimable-balances')).toBe(true)
+    expect(isPathClaimableBalance('/claimable-balance/0001')).toBe(true)
+    expect(isPathClaimableBalance('/operations')).toBe(false)
+  })
+})
+
+describe('formatPrice24h large price thresholds', () => {
+  it('formats prices >= 100 as integers and prices >= 10 with 1 decimal', () => {
+    expect(formatPrice24h(125.67)).toBe('126')
+    expect(formatPrice24h(12.34)).toBe('12.3')
+    expect(formatPrice24h(10.0)).toBe('10')
   })
 })
